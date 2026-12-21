@@ -1,7 +1,8 @@
 # aiovl
 
 Experimental asynchronous Python SDK for VLook cloud bots. Python 3.10+, no
-third-party runtime dependencies. The current SDK version is `0.0.1.dev2`.
+third-party runtime dependencies. The SDK version in this checkout is `0.0.1.dev3`.
+This is an experimental development version, not a PyPI release.
 This repository is the standalone SDK; it does not contain the VLook app or
 server. It is not a drop-in aiogram fork or a Telegram Bot API client.
 
@@ -27,7 +28,7 @@ reviewed Git commit instead of installing a moving branch.
 keyboards, callbacks, media, acknowledgement, and an example using hidden token
 input. The small runnable example is [examples/echo.py](examples/echo.py).
 
-## Update to the domain default
+## Updating an existing checkout
 
 Version `0.0.1.dev2` connects `Bot(token)` to `https://api.vlookme.com`
 automatically. Update your existing SDK checkout with `git pull --ff-only`,
@@ -37,6 +38,10 @@ If your code explicitly sets the old IP as `base_url`, remove that override
 to use the default, or replace it with the domain. HTTPS certificate checking
 and redirect rejection remain enabled; there is no automatic IP fallback.
 
+Version `0.0.1.dev3` adds `InlineKeyboardBuilder`, `ReplyKeyboardBuilder`,
+command aliases, optional `CommandObject` arguments and opt-in case-insensitive
+command matching. Existing handlers and method signatures remain supported.
+
 ## Configure a bot
 
 1. In VLook Settings, enable developer mode and wait for the save to finish.
@@ -44,8 +49,8 @@ and redirect rejection remain enabled; there is no automatic IP fallback.
    enter the display name and username, then explicitly confirm creation.
 3. Save the issued bot token in your process's secret configuration.
    No public bot ID is required for new SDK code.
-4. Configure only `VLOOK_BOT_TOKEN` in protected process configuration for
-   `examples/echo.py`. `Bot(token)` uses the current primary origin
+4. Give `examples/echo.py` its token through protected `VLOOK_BOT_TOKEN` process
+   configuration or the hidden prompt. `Bot(token)` uses the current primary origin
    `https://api.vlookme.com`; an explicit HTTPS `base_url` override remains available.
 5. A user finds the bot by `@username`, opens its private bot chat and sends a
    message such as `/start`. Opening the chat does not send `/start` itself.
@@ -57,9 +62,7 @@ account session token for bot setup.
 
 Bot tokens are reusable until rotated or revoked. Repeated password-confirmed
 token reveal is a separate owner-management operation; it does not consume or
-rotate the token. The repeated-reveal server fix passed a bounded check on
-12 October 2026. Native Android 0.6.17/build53 contains the updated BotFather
-management flow. Earlier hash-only bot records may require an explicit rotation
+rotate the token. Earlier hash-only bot records may require explicit rotation
 to issue a recoverable token. Rotate or revoke only after confirmation.
 
 Do not print tokens, private updates or attachment bytes, or put credentials in
@@ -97,14 +100,10 @@ public ID is cached; every later operation still authenticates the bearer token.
 `await bot.get_me()` performs a fresh auth check and rejects a changed identity.
 No owner account token, listing API or copied ID is needed.
 
-On 12 October 2026, a bounded token-only SDK probe passed all 12 checks against
-the primary HTTPS API: registration, create/repeated reveal, owner-password
-isolation, stable upload retry, attachment isolation, token-only identity,
-media dispatch/download/reply, authenticated profile photo roundtrip, real
-restart persistence, commands/callbacks with acknowledgement, encrypted backup
-restore, and explicit token rotation/revocation. Both QA accounts were verified
-deactivated and the bot revoked afterward. This is specific integration evidence,
-not a guarantee of service availability, complete client UI or independent audit.
+Text, media and token-only methods have bounded SDK-to-HTTPS integration
+evidence from 12 October 2026. These historical checks do not establish
+current service availability, complete client UI or an independent audit.
+The new builders and command conveniences are covered by offline SDK tests.
 
 Legacy explicit calls such as `send_message(bot_id, chat, text, request_id=...)`
 and `Dispatcher(bot, bot_id, router)` remain supported and do not require
@@ -135,9 +134,7 @@ full Telegram/aiogram compatibility.
 Media methods have standalone synthetic SDK coverage and passed the bounded
 SDK-to-primary-HTTPS upload/download/reply probe on 12 October 2026.
 That does not establish a completed media flow in every VLook client.
-Native53/54 do not implement the user-facing bot-media UI. Client support must
-be verified for your workflow before
-enabling `include_attachments=True`; its default is `False`.
+Client support must be verified for your workflow before enabling `include_attachments=True`; its default is `False`.
 
 Photos are JPEG/PNG, documents are PDF, each 1 byte–10 MiB. Photo descriptors
 are bounded to 64 million pixels. A caption is at most 1024 UTF-8 bytes, not 1024
@@ -147,6 +144,48 @@ photos, stream files, decode image pixels, scan malware, or verify a receipt's
 business facts. Bytes and the base64 envelope are held in memory.
 
 ## Keyboards, callbacks and polling
+
+Build VLook keyboards without hand-writing the wire keys:
+
+```python
+from aiovl import InlineKeyboardBuilder, ReplyKeyboardBuilder
+
+menu = (InlineKeyboardBuilder()
+        .button(text="Status", callback_data="status")
+        .button(text="Help", callback_data="help")
+        .adjust(2).as_markup())
+reply = ReplyKeyboardBuilder().row({"text": "/help"}, {"text": "/start"}, width=2).as_markup()
+# await bot.send_message(update["chat"], "Choose", request_id=stable_id, reply_markup=menu)
+```
+
+`button` packs into rows of up to eight. `row(*buttons, width=8)` appends new
+rows using VLook dictionaries; `adjust(3, 2)` reflows existing buttons in order
+and repeats the last width. `adjust(3, 2, repeat=True)` cycles the widths.
+All mutations and exports use the same `_reply_markup` validator as sending;
+a rejected mutation leaves the builder unchanged. Export returns a fresh dict.
+Empty keyboards are rejected; remove a reply keyboard with `{"type":"remove"}`.
+`as_markup()` accepts no Telegram options or URL buttons.
+
+Commands retain ordered first-match routing and one-argument handlers by default:
+
+```python
+@router.on_command("/echo", "/say", with_args=True, ignore_case=True)
+async def echo_command(update, command):
+    # CommandObject.command is the matched name without '/', preserving its case.
+    # args is the unparsed argument tail or None. The update itself is unchanged.
+    await bot.send_message(update["chat"], command.args or "Usage: /echo text",
+                           request_id="echo-command:" + update["updateId"])
+```
+
+Every alias includes `/`; matching is case-sensitive unless opted out.
+`with_args=True` explicitly supplies the `command` keyword argument. Existing
+`@router.on_command("/start")` handlers continue receiving only the update.
+Commands do not strip bot mentions, parse quoting, or enable other prefixes.
+Put command handlers before generic text handlers. Handler errors still propagate
+before cursor advancement/acknowledgement; handler side effects are never retried.
+The interface takes inspiration from aiogram's [keyboard builders](https://docs.aiogram.dev/en/latest/utils/keyboard.html)
+and [command arguments](https://docs.aiogram.dev/en/latest/dispatcher/filters/command.html);
+it implements only the VLook forms described here, without an aiogram dependency.
 
 `reply_markup` accepts only VLook's exact forms:
 
@@ -200,15 +239,16 @@ this is not an automatic import replacement or a general-availability promise.
 
 ## Standalone tests
 
-After installation, run:
+From this repository checkout, run the standalone SDK suite:
 
 ```sh
-python -m unittest discover -s tests -p "test_*.py"
+python -B -m unittest discover -s tests -p "test_aiovl*.py"
 ```
 
-Tests use only Python's standard library, generated fixtures and injected or
-mocked transports. They make no live requests and need no accounts, tokens,
-server modules or media files. Passing these tests does not claim service
+Tests use Python's standard library, generated fixtures and injected or
+mocked transports. No server implementation is included or imported.
+Tests make no live requests and need no real
+accounts, tokens or media files. Passing these tests does not claim service
 availability, complete app integration or an independent security audit.
 
 ## License and attribution

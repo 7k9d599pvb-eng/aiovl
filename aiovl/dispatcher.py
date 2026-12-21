@@ -17,7 +17,7 @@ from typing import Any
 
 from .client import Bot, CloudBotTransportError, CloudBotValidationError, _attachment_descriptor, _bot
 
-Handler = Callable[[Mapping[str, Any]], Any]
+Handler = Callable[..., Any]
 _TRANSPORT_RETRY_DELAYS = (2.0, 4.0, 8.0, 16.0, 30.0)
 _UPDATE_ID = re.compile(r"^(?:0|[1-9][0-9]{0,18})$")
 _BOT_ID = re.compile(r"^bot_[a-z0-9][a-z0-9_-]{2,63}$")
@@ -92,10 +92,24 @@ def _update(value: Any, expected_bot_id: str) -> dict[str, Any]:
 
 
 @dataclass(frozen=True, slots=True)
+class CommandObject:
+    """Matched command and unparsed argument tail. Contents are omitted from repr."""
+    command: str
+    args: str | None = None
+    prefix: str = "/"
+
+    def __repr__(self) -> str:
+        return "CommandObject(content=<redacted>)"
+
+
+@dataclass(frozen=True, slots=True)
 class _Handler:
     kind: str
     value: str | None
     callback: Handler
+    aliases: tuple[str, ...] = ()
+    ignore_case: bool = False
+    with_args: bool = False
 
 
 class Router:
@@ -110,11 +124,15 @@ class Router:
             return handler
         return register(callback) if callback is not None else register
 
-    def on_command(self, command: str):
-        if not isinstance(command, str) or not command.startswith("/") or len(command) < 2 or any(ch.isspace() for ch in command):
+    def on_command(self, command: str, *aliases: str, ignore_case: bool = False, with_args: bool = False):
+        """Match slash-prefixed aliases in registration order; opt in to command=CommandObject."""
+        commands = (command, *aliases)
+        if (type(ignore_case) is not bool or type(with_args) is not bool or any(
+                not isinstance(value, str) or not value.startswith("/") or len(value) < 2
+                or any(ch.isspace() for ch in value) for value in commands)):
             raise ValueError("Invalid cloud bot command.")
         def register(handler: Handler) -> Handler:
-            self._handlers.append(_Handler("command", command, handler))
+            self._handlers.append(_Handler("command", command, handler, tuple(aliases), ignore_case, with_args))
             return handler
         return register
 
@@ -171,12 +189,22 @@ class Router:
             if not update["text"]:
                 return False
         text = update["text"]
+        words = text.split(maxsplit=1)
         for registered in self._handlers:
-            words = text.split(maxsplit=1)
-            matches = registered.kind == "text" or (bool(words) and words[0] == registered.value)
+            names = (registered.value, *registered.aliases)
+            token = words[0] if words else None
+            if registered.ignore_case:
+                names = tuple(name.casefold() for name in names if name is not None)
+                token = token.casefold() if token is not None else None
+            matches = registered.kind == "text" or (
+                registered.kind == "command" and token is not None and token in names)
             if not matches:
                 continue
-            result = registered.callback(update)
+            if registered.kind == "command" and registered.with_args:
+                result = registered.callback(update, command=CommandObject(
+                    command=words[0][1:], args=words[1] if len(words) > 1 else None))
+            else:
+                result = registered.callback(update)
             if inspect.isawaitable(result):
                 await result
             return True
@@ -312,4 +340,4 @@ class Dispatcher:
             self._polling_task = None
 
 
-__all__ = ["Dispatcher", "Router"]
+__all__ = ["CommandObject", "Dispatcher", "Router"]
