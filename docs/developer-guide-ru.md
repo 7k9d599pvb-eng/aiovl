@@ -66,15 +66,15 @@ Python SDK • 0.0.1.dev3 • экспериментальная версия р
 <!-- page -->
 # 2. Установка и конфигурация
 
-Нужны Python 3.10+ и отдельные исходники aiovl. Исходный код SDK: [aiovl](https://github.com/7k9d599pvb-eng/aiovl). У SDK нет объявленных сторонних runtime-зависимостей. Публикация одноимённого пакета на PyPI этим документом не подтверждается.
+Установите Python 3.10 или новее. У aioVL нет сторонних зависимостей во время выполнения. Укажите точную версию предварительного выпуска для установки из [PyPI](https://pypi.org/project/aiovl/0.0.1.dev3/). Если вы хотите собрать SDK самостоятельно, скачайте [исходники этого выпуска](https://github.com/7k9d599pvb-eng/aiovl/tree/v0.0.1.dev3) и выполните `python -m pip install .` из корня репозитория в виртуальном окружении.
+
+Создайте файл `bot.py` с кодом бота в рабочей папке и выполните команды для своей системы.
 
 ### Windows PowerShell
 
 ```powershell
-git clone https://github.com/7k9d599pvb-eng/aiovl.git
-cd aiovl
 py -3 -m venv .venv-aiovl
-.\.venv-aiovl\Scripts\python.exe -m pip install .
+.\.venv-aiovl\Scripts\python.exe -m pip install aiovl==0.0.1.dev3
 
 .\.venv-aiovl\Scripts\python.exe bot.py
 ```
@@ -84,10 +84,8 @@ ID и origin для основного сервера задавать не ну
 ### Linux / macOS
 
 ```sh
-git clone https://github.com/7k9d599pvb-eng/aiovl.git
-cd aiovl
 python3 -m venv .venv-aiovl
-.venv-aiovl/bin/python -m pip install .
+.venv-aiovl/bin/python -m pip install aiovl==0.0.1.dev3
 
 .venv-aiovl/bin/python bot.py
 ```
@@ -96,7 +94,7 @@ python3 -m venv .venv-aiovl
 
 В версии `0.0.1.dev2` домен `https://api.vlookme.com` выбран по умолчанию: достаточно `Bot(token)`. Отдельный адрес сервера указывать не нужно.
 
-В существующей копии репозитория выполните `git pull --ff-only`, затем установите обновление командой `python -m pip install --upgrade .` через Python виртуального окружения вашего бота. Перезапустите процесс бота после установки. Выпущенный ранее токен менять не требуется.
+Установите обновление командой `python -m pip install --upgrade aiovl==0.0.1.dev3` через Python виртуального окружения вашего бота. Перезапустите процесс бота после установки. Выпущенный ранее токен менять не требуется.
 
 Если в вашем коде или конфигурации явно указан прежний IP в `base_url`, удалите этот параметр для использования значения по умолчанию либо замените его на `https://api.vlookme.com`. Явно заданный адрес библиотека сама не переписывает. Проверка TLS и запрет перенаправлений сохранены; автоматического возврата к IP нет.
 

@@ -2,7 +2,7 @@
 
 Experimental asynchronous Python SDK for VLook cloud bots. Python 3.10+, no
 third-party runtime dependencies. The SDK version in this checkout is `0.0.1.dev3`.
-This is an experimental development version, not a PyPI release.
+This is a development pre-release. Pin its exact version when installing.
 This repository is the standalone SDK; it does not contain the VLook app or
 server. It is not a drop-in aiogram fork or a Telegram Bot API client.
 
@@ -12,21 +12,18 @@ read other conversations, or receive human-chat encryption keys.
 
 ## Install
 
-From a checkout of this repository:
+Use a virtual environment with Python 3.10 or newer.
 
 ```sh
-python -m venv .venv
-# Activate .venv using your platform's normal command, then:
-python -m pip install .
+python -m pip install aiovl==0.0.1.dev3
 ```
 
-Repository: [7k9d599pvb-eng/aiovl](https://github.com/7k9d599pvb-eng/aiovl).
-This does not claim a PyPI release. For reproducible deployments, pin the
-reviewed Git commit instead of installing a moving branch.
+To build from source, check out the [reviewed release](https://github.com/7k9d599pvb-eng/aiovl/tree/v0.0.1.dev3)
+and run `python -m pip install .` from its root directory.
 
-[Russian developer guide](docs/developer-guide-ru.md) covers setup, commands,
+[Russian developer guide](https://github.com/7k9d599pvb-eng/aiovl/blob/v0.0.1.dev3/docs/developer-guide-ru.md) covers setup, commands,
 keyboards, callbacks, media, acknowledgement, and an example using hidden token
-input. The small runnable example is [examples/echo.py](examples/echo.py).
+input. The small runnable example is [examples/echo.py](https://github.com/7k9d599pvb-eng/aiovl/blob/v0.0.1.dev3/examples/echo.py).
 
 ## Updating an existing checkout
 
@@ -229,7 +226,7 @@ repeating a mutation; do not blindly create another bot or rotate again.
 
 ## Migrating a Telegram / aiogram bot
 
-The [migration section](docs/developer-guide-ru.md#11-перенос-telegram--aiogram-3--aiovl)
+The [migration section](https://github.com/7k9d599pvb-eng/aiovl/blob/v0.0.1.dev3/docs/developer-guide-ru.md#11-перенос-telegram--aiogram-3--aiovl)
 maps commands, first-match routers, private chat dictionaries, keyboards,
 callback answers, polling/acknowledgement and JPEG/PNG/PDF methods. Telegram
 tokens, numeric chat IDs, file IDs and markup objects cannot be reused. Group,
@@ -253,7 +250,7 @@ availability, complete app integration or an independent security audit.
 
 ## License and attribution
 
-MIT. The original aiogram copyright notice is preserved in [LICENSE](LICENSE).
-[NOTICE.md](NOTICE.md) and [aiovl/UPSTREAM.json](aiovl/UPSTREAM.json) describe the
+MIT. The original aiogram copyright notice is preserved in [LICENSE](https://github.com/7k9d599pvb-eng/aiovl/blob/v0.0.1.dev3/LICENSE).
+[NOTICE.md](https://github.com/7k9d599pvb-eng/aiovl/blob/v0.0.1.dev3/NOTICE.md) and [aiovl/UPSTREAM.json](https://github.com/7k9d599pvb-eng/aiovl/blob/v0.0.1.dev3/aiovl/UPSTREAM.json) describe the
 pinned aiogram reference and the VLook adaptation boundary. No staged aiogram
 source snapshot or aiogram runtime dependency is shipped here.
